@@ -37,6 +37,71 @@ qaqc_processing_measles <- function(file_in,
 ){
 
   
+  ### additional check code from c. hempton / measles implementation
+  
+  # --------------------------------------------------------------------------
+  # Validate the wrapper configuration before applying any QAQC helper.
+  #
+  # If QAQC fails here, we can flag it as code error rather than QAQC error
+  # --------------------------------------------------------------------------
+  required_input_cols <- c(
+    "Well",
+    "Sample",
+    "Target",
+    "Concentration",
+    "CopiesPer20uLWell",
+    "AcceptedDroplets",
+    "Positives",
+    "Negatives"
+  )
+  
+  missing_input_cols <- setdiff(required_input_cols, names(file_in))
+  
+  if (length(missing_input_cols) > 0) {
+    stop(
+      "Measles QAQC input is missing required column(s): ",
+      paste(missing_input_cols, collapse = ", ")
+    )
+  }
+  
+  if (length(control_strings) != length(expected_count)) {
+    stop(
+      "Measles QAQC control_strings and expected_count must have equal lengths."
+    )
+  }
+  
+  validate_pair_table <- function(x, object_name) {
+    if (
+      !is.data.frame(x) ||
+      !all(c("Samples", "Targets") %in% names(x)) ||
+      nrow(x) == 0
+    ) {
+      stop(
+        object_name,
+        " must be a nonempty dataframe containing Samples and Targets columns."
+      )
+    }
+    
+    if (
+      any(is.na(x$Samples)) ||
+      any(!nzchar(trimws(as.character(x$Samples)))) ||
+      any(is.na(x$Targets)) ||
+      any(!nzchar(trimws(as.character(x$Targets))))
+    ) {
+      stop(
+        object_name,
+        " contains missing or blank Samples/Targets values."
+      )
+    }
+    
+    invisible(TRUE)
+  }
+  
+  validate_pair_table(pos_rows, "pos_rows")
+  validate_pair_table(neg_rows, "neg_rows")
+  validate_pair_table(con_rows, "con_rows")
+  
+  ### end additional check code
   
   meas1 <- w0110_sample_name_edits(file_in)
 
