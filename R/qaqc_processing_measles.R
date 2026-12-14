@@ -213,7 +213,7 @@ qaqc_processing_measles <- function(file_in,
       meas1 <- w0450_pos_control_breakdown_check(
         meas1[[1]],
         pos_rows,
-        limit_number = 100
+        limit_number = 70
       ) #meas1 is dataframe
     } else {
       # Instead of crash on no positive controls, record as control error
