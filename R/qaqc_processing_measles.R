@@ -134,14 +134,99 @@ qaqc_processing_measles <- function(file_in,
     error_line <- c(error_line, "w0300")
     error_val <- c(error_val, meas1[2][[1]])
 
-    # e track
-    meas1 <- w0400_pos_control_hard_stop(meas1[1][[1]], pos_rows)
-
-    error_line <- c(error_line, "w0400")
-    error_val <- c(error_val, meas1[2][[1]])
-
-
-    meas1 <- w0450_pos_control_breakdown_check(meas1[1][[1]], pos_rows, limit_number = 100)
+    ### start additional checks from measles implementation
+    # --------------------------------------------------------------------------
+    # Positive-control presence by target.
+    #
+    # w0125 confirms that a POS control family exists, w0400 checks
+    # the behavior of positive rows that are present. Neither detects an instance
+    # where an entire configured positive-control target is absent.
+    #
+    # This check requires at least one configured positive Sample-Target
+    # pattern to be represented for every target listed in pos_rows, helpful for measles as pos/target matching is important
+    # --------------------------------------------------------------------------
+    positive_pair_present <- vapply(
+      seq_len(nrow(pos_rows)),
+      function(i) {
+        any(
+          grepl(
+            as.character(pos_rows$Samples[i]),
+            meas1[[1]]$Sample
+          ) &
+            grepl(
+              as.character(pos_rows$Targets[i]),
+              meas1[[1]]$Target
+            ),
+          na.rm = TRUE
+        )
+      },
+      logical(1)
+    )
+    
+    required_positive_targets <- unique(as.character(pos_rows$Targets))
+    present_positive_targets <- unique(
+      as.character(pos_rows$Targets[positive_pair_present])
+    )
+    
+    missing_positive_targets <- setdiff(
+      required_positive_targets,
+      present_positive_targets
+    )
+    
+    missing_positive_indicator <- 0L
+    
+    if (length(missing_positive_targets) > 0) {
+      missing_positive_indicator <- 1L
+      
+      message("Missing required positive-control coverage for target(s):")
+      for (target_i in missing_positive_targets) {
+        message(target_i)
+      }
+      message("Stop error encountered - #4")
+      message("")
+    }
+    
+    # if no rows in POS_wells_breakdown, helper might throw code_error instead
+    # of qaqc error. Therefore, we condition w0400 + w0450 on the presence of a positive sample
+    if (any(positive_pair_present)) {
+      # --------------------------------------------------------------------------
+      # Check #4: positive controls shouldn't have control failure.
+      # --------------------------------------------------------------------------
+      meas1 <- w0400_pos_control_hard_stop(
+        meas1[[1]],
+        pos_rows
+      ) # meas1 is list
+      
+      # check if we errored
+      positive_control_error <- max(
+        c(
+          missing_positive_indicator,
+          suppressWarnings(as.integer(meas1[[2]]))
+        ),
+        na.rm = TRUE
+      )
+      
+      # --------------------------------------------------------------------------
+      # Check #4.5: positive-control breakdown warning.
+      # This checks low positive-control wells doesn't stop
+      # --------------------------------------------------------------------------
+      meas1 <- w0450_pos_control_breakdown_check(
+        meas1[[1]],
+        pos_rows,
+        limit_number = 100
+      ) #meas1 is dataframe
+    } else {
+      # Instead of crash on no positive controls, record as control error
+      positive_control_error <- 1L
+      
+      meas1 <- meas1[[1]]
+      
+      # Preserve the marker columns expected by later cumulative/removal logic.
+      meas1$pos_control_check4 <- NA_real_
+      meas1$pos_control_breakdown <- NA_real_
+    } # End conditional
+    
+    ### end additional checks from measles implementation
 
     meas1 <- w0550_negvalue_control_check(meas1,
                                           neg_rows,
