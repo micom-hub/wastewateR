@@ -36,6 +36,8 @@ qaqc_processing_measles <- function(file_in,
                                                           Targets = rep("MEV", 3))
 ){
 
+  
+  
   meas1 <- w0110_sample_name_edits(file_in)
 
   meas1 <- w0115_target_check(meas1, targets_to_keep)
@@ -48,16 +50,16 @@ qaqc_processing_measles <- function(file_in,
                                              control_strings,
                                              expected_count)
 
-    error_line <- c("w0125")
-    error_val <- c(meas1[2][[1]])
+    error_line <- c(error_line, "w0125")
+    error_val <- c(error_val, meas1[2][[1]])
 
     # e track
     meas1 <- w0150_sample_naming_structure(meas1[1][[1]],
                                            lab_site_ids,
                                            control_strings)
 
-    error_line <- c("w0150")
-    error_val <- c(meas1[2][[1]])
+    error_line <- c(error_line, "w0150")
+    error_val <- c(error_val, meas1[2][[1]])
 
     meas1 <- w0200_accepted_droplet_count(meas1[1][[1]], 10000)
 
