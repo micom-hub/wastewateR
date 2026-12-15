@@ -116,7 +116,8 @@ w0125_expected_controls_present <- function(df_in,
                 if (control_wells < alert_num){
                     # if there are fewer than expected
 
-                    vect <- data.frame(ControlValue = exp_cntrl_v[each_num],
+                    vect <- data.frame(SampleName = fin[each_row, 1], 
+                                       ControlValue = exp_cntrl_v[each_num],
                                        TargetValue = fin[each_row, 2],
                                ExpectedWellCount = alert_num,
                                ActualWellCount = control_wells)
@@ -132,11 +133,11 @@ w0125_expected_controls_present <- function(df_in,
     if (nrow(alert_set) > 0){
 
       message("There are discrepancies between the actual number of control wells and the expected number of control wells:")
-      message("Control | Target | Expected | Actual")
+      message("Sample Name | Control | Target | Expected | Actual")
 
       for (i in seq(1, nrow(alert_set))){
 
-        message(paste0(alert_set[i, 1], " | ", alert_set[i, 2], " | ", alert_set[i, 3], " | ", alert_set[i, 4]))
+        message(paste0(alert_set[i, 1], " | ", alert_set[i, 2], " | ", alert_set[i, 3], " | ", alert_set[i, 4], " | ", alert_set[i, 5]))
 
       }
 
