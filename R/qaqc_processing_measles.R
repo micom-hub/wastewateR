@@ -206,6 +206,10 @@ qaqc_processing_measles <- function(file_in,
         na.rm = TRUE
       )
       
+      ### add to our error list
+      error_line <- c(error_line, "w0400")
+      error_val <- c(error_val, positive_control_error)
+      
       # --------------------------------------------------------------------------
       # Check #4.5: positive-control breakdown warning.
       # This checks low positive-control wells doesn't stop
@@ -215,6 +219,9 @@ qaqc_processing_measles <- function(file_in,
         pos_rows,
         limit_number = 70
       ) #meas1 is dataframe
+      
+      ### don't add to our error list, 450 is just a warning
+      
     } else {
       # Instead of crash on no positive controls, record as control error
       positive_control_error <- 1L
